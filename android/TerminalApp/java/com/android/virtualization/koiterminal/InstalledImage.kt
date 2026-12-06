@@ -47,6 +47,7 @@ public class InstalledImage private constructor(val installDir: Path) {
 
     /** The path to the VM config file. */
     val configPath: Path = installDir.resolve(CONFIG_FILENAME)
+    private val cidataImage: Path = installDir.resolve(CIDATA_FILENAME)
     private val marker: Path = installDir.resolve(MARKER_FILENAME)
     private val cidataBuildIdPath: Path = installDir.resolve(CIDATA_BUILD_ID_FILENAME)
 
@@ -251,6 +252,10 @@ public class InstalledImage private constructor(val installDir: Path) {
         return Files.exists(rootPartition)
     }
 
+    fun hasCidata(): Boolean {
+        return Files.isRegularFile(cidataImage)
+    }
+
     /** Tests if this InstalledImage is actually installed. */
     @VisibleForTesting
     public fun isInstalled(): Boolean {
@@ -430,6 +435,7 @@ public class InstalledImage private constructor(val installDir: Path) {
     companion object {
         private const val INSTALL_DIRNAME = "linux"
         private const val ROOTFS_FILENAME = "root_part"
+        private const val CIDATA_FILENAME = "cidata.iso"
         private const val BACKUP_FILENAME = "root_part_backup"
         private const val CONFIG_FILENAME = "vm_config.json"
         private const val BUILD_ID_FILENAME = "build_id"

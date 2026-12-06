@@ -161,6 +161,7 @@ object Installer {
             InstallState.Installing(0L, progressFlow.asStateFlow(), monitor.isWifiConnected.value)
         try {
             downloadAndInstall(monitor, progressFlow)
+            updateCidata(lazy = false)
             _installState.value = InstallState.Installed
         } catch (e: IOException) {
             val cause =
@@ -173,7 +174,6 @@ object Installer {
         } catch (e: CancellationException) {
             handleCancellation()
         }
-        updateCidata(lazy = false)
     }
 
     fun cancelInstall() {
@@ -289,8 +289,14 @@ object Installer {
         if (installedImage.isInstalled()) {
             Log.i("Installer", "installedImage.isCompatible() = ${installedImage.isCompatible(context)}")
             if (installedImage.isCompatible(context)) {
-                updateCidata(lazy = true)
-                _installState.value = InstallState.Installed
+                try {
+                    updateCidata(lazy = true)
+                    _installState.value = InstallState.Installed
+                } catch (e: IOException) {
+                    Log.e("Installer", "Failed to ensure the CIDATA image is installed", e)
+                    _installState.value =
+                        InstallState.Error(e, InstallState.ErrorCause.InstallFailedUnknown)
+                }
             } else {
                 try {
                     val downloadSize = ImageArchive.getDefault().getSize()
@@ -327,7 +333,16 @@ object Installer {
             InstalledImage.CidataUpdating.Main -> {
                 ImageArchive.getDefault().installCidataTo(context, installedImage.installDir, lazy = lazy)
             }
-            else -> {}
+            else -> {
+                if (!installedImage.hasCidata()) {
+                    ImageArchive.getDefault().installCidataTo(context, installedImage.installDir)
+                }
+            }
+        }
+        if (!installedImage.hasCidata()) {
+            throw IOException(
+                "CIDATA image is missing: ${installedImage.installDir.resolve("cidata.iso")}"
+            )
         }
     }
 
