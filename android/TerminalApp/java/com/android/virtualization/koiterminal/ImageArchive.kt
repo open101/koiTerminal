@@ -240,13 +240,14 @@ internal class ImageArchive {
         dir: Path,
         lazy: Boolean = false,
     ) {
-        val installedCidata = dir.resolve(CIDATA_NAME)
-        if (!lazy || isAssetOutdated(context, CIDATA_NAME, dir)) {
-            Log.d(TAG, "Updating cidata with bundled $CIDATA_NAME")
-            copyAsset(context, CIDATA_NAME, dir)
-        }
-        if (!Files.isRegularFile(installedCidata)) {
-            throw IOException("CIDATA image is missing after installation: $installedCidata")
+        try {
+            val installedCidata = dir.resolve(CIDATA_NAME)
+            if (!lazy || isAssetOutdated(context, CIDATA_NAME, dir)) {
+                Log.d(TAG, "Updating cidata with bundled $CIDATA_NAME")
+                copyAsset(context, CIDATA_NAME, dir)
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "Updating cidata $CIDATA_NAME failed", e)
         }
     }
 
