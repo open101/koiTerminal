@@ -1,0 +1,42 @@
+name: Build Debian image
+
+on:
+  workflow_dispatch:
+    inputs:
+      architecture:
+        description: Target Debian image architecture
+        type: choice
+        options:
+          - aarch64
+          - x86_64
+        default: aarch64
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build Debian image
+        working-directory: build/debian
+        env:
+          TARGET_ARCH: ${{ inputs.architecture }}
+        run: sudo ./build.sh -a "$TARGET_ARCH" -b "2026021200 2026"
+
+      - name: Upload Debian image
+        uses: actions/upload-artifact@v7
+        with:
+          name: debian-${{ inputs.architecture }}-image
+          path: build/debian/images.tar.gz
+          if-no-files-found: error
+          retention-days: 7
