@@ -208,7 +208,7 @@ generate_final_package() {
   pushd "${WORKDIR}" > /dev/null
 
   echo "${DEBIAN_BUILD_ID}" > build_id
-  cp "$SCRIPT_DIR/vm_config.json" vm_config.json
+  cp "$SCRIPT_DIR/../debian-snapshot/vm_config.koiterminal.json" vm_config.json
 
   # Sync the filesystem UUID with the VM configuration
   local root_uuid=$(sfdisk --part-uuid "${RAW_DISK_IMG}" 1)
@@ -220,9 +220,9 @@ generate_final_package() {
       jq -r '.targets[] | select(.name == "kernel_server_'${TARGET_ARCH}'") | .last_known_good_build')
   fi
 
-  local kernel_url="https://androidbuildinternal.googleapis.com/android/internal/build/v3/builds/${KERNEL_BUILD_ID}/kernel_server_${TARGET_ARCH}/attempts/latest/artifacts"
-  wget -q -O vmlinuz "${kernel_url}/${VMLINUZ_NAME}/url"
-  wget -q -O initrd.img "${kernel_url}/initramfs.img/url"
+  local kernel_url="https://ci.android.com/builds/submitted/${KERNEL_BUILD_ID}/kernel_server_${TARGET_ARCH}/latest/raw"
+  curl --fail --location --silent --show-error --output vmlinuz "${kernel_url}/${VMLINUZ_NAME}"
+  curl --fail --location --silent --show-error --output initrd.img "${kernel_url}/initramfs.img"
 
   local bundle_contents=(build_id "${ROOT_PART_FILE##*/}" vm_config.json vmlinuz initrd.img)
   popd > /dev/null
