@@ -33,18 +33,26 @@ jobs:
           TARGET_ARCH: ${{ inputs.architecture }}
         run: sudo ./build.sh -a "$TARGET_ARCH" -b "2026021200 2026"
 
+      - name: Create Debian cloud-init seed image
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y genisoimage
+          genisoimage \
+            -output build/debian/cidata.iso \
+            -V cidata \
+            -J \
+            -R \
+            build/debian/cloud-init_config/
+
       - name: Add CIDATA image to Debian archive
-        env:
-          CIDATA_IMAGE: ${{ inputs.architecture == 'x86_64' && 'android/TerminalApp/assets-x86_64/cidata.iso' || 'android/TerminalApp/assets/cidata.iso' }}
         run: |
           python3 - <<'PY'
-          import os
           import tarfile
           import tempfile
           from pathlib import Path
 
           archive = Path("build/debian/images.tar.gz")
-          cidata = Path(os.environ["CIDATA_IMAGE"])
+          cidata = Path("build/debian/cidata.iso")
           if not cidata.is_file():
               raise FileNotFoundError(f"CIDATA image not found: {cidata}")
 
