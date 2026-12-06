@@ -33,6 +33,36 @@ jobs:
           TARGET_ARCH: ${{ inputs.architecture }}
         run: sudo ./build.sh -a "$TARGET_ARCH" -b "2026021200 2026"
 
+      - name: Add CIDATA image to Debian archive
+        env:
+          CIDATA_IMAGE: ${{ inputs.architecture == 'x86_64' && 'android/TerminalApp/assets-x86_64/cidata.iso' || 'android/TerminalApp/assets/cidata.iso' }}
+        run: |
+          python3 - <<'PY'
+          import os
+          import tarfile
+          import tempfile
+          from pathlib import Path
+
+          archive = Path("build/debian/images.tar.gz")
+          cidata = Path(os.environ["CIDATA_IMAGE"])
+          if not cidata.is_file():
+              raise FileNotFoundError(f"CIDATA image not found: {cidata}")
+
+          with tempfile.NamedTemporaryFile(dir=archive.parent, suffix=".tar.gz", delete=False) as tmp:
+              packaged_archive = Path(tmp.name)
+
+          try:
+              with tarfile.open(archive, "r:gz") as source, tarfile.open(packaged_archive, "w:gz") as destination:
+                  for member in source:
+                      if member.name.removeprefix("./") == "cidata.iso":
+                          continue
+                      contents = source.extractfile(member) if member.isfile() else None
+                      destination.addfile(member, contents)
+                  destination.add(cidata, arcname="cidata.iso")
+              packaged_archive.replace(archive)
+          finally:
+              packaged_archive.unlink(missing_ok=True)
+
       - name: Upload Debian image
         uses: actions/upload-artifact@v7
         with:
