@@ -208,7 +208,7 @@ generate_final_package() {
   pushd "${WORKDIR}" > /dev/null
 
   echo "${DEBIAN_BUILD_ID}" > build_id
-  cp "$SCRIPT_DIR/vm_config.json" vm_config.json
+  cp "$SCRIPT_DIR/../debian-snapshot/vm_config.koiterminal.json" vm_config.json
 
   # Sync the filesystem UUID with the VM configuration
   local root_uuid=$(sfdisk --part-uuid "${RAW_DISK_IMG}" 1)
