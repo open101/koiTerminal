@@ -19,6 +19,14 @@ cd build/debian
 ```
 The tag needs to ends with "` 2026`" or later. Otherwise, the app complains.
 
+### Build with GitHub Actions
+The [Build Debian image workflow](../../.github/workflows/build-debian-image.yml) can be started manually from the repository's **Actions** tab. Select the target architecture and build ID; the resulting `images.tar.gz` is uploaded as a workflow artifact.
+
+> [!NOTE]
+> This workflow follows the current build script's supported options. As noted above, the current script is not tested; the documented recommendation is to select the Android 16 `2026032000` checkout when dispatching the workflow.
+
+Workflow references: [GitHub `workflow_dispatch` documentation](https://docs.github.com/actions/using-workflows/events-that-trigger-workflows#workflow_dispatch) and the [Debian cloud image archive](https://cloud.debian.org/images/cloud/).
+
 ### Method 2: modifying from Google's image (easier, but deprecated)
 > [!NOTE] Google seems to be updating their image on an hourly basis, and the build script is not open-sourced immeidately.
 > These instructions probably do not work once there is a new version, so we need to use an archive.
