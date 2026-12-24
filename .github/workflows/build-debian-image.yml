@@ -1,0 +1,65 @@
+name: Build Debian image
+
+# References:
+# - Repository build instructions and their Android 16 checkout caveat:
+#   https://github.com/open101/koiTerminal/blob/master/build/debian/README.md
+# - GitHub manual workflow dispatch:
+#   https://docs.github.com/actions/using-workflows/events-that-trigger-workflows#workflow_dispatch
+# - Debian cloud image source used by the build script:
+#   https://cloud.debian.org/images/cloud/
+
+run-name: Build Debian ${{ inputs.arch }} image (${{ inputs.build_id }})
+
+on:
+  workflow_dispatch:
+    inputs:
+      arch:
+        description: Target guest architecture
+        type: choice
+        options:
+          - aarch64
+          - x86_64
+        default: aarch64
+        required: true
+      build_id:
+        description: >-
+          Image build ID; the repository guide recommends a tag ending in 2026
+          or later. See build/debian/README.md.
+        type: string
+        default: "2026021200 2026"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build ${{ inputs.arch }} Debian image
+    runs-on: ubuntu-22.04
+    timeout-minutes: 360
+
+    steps:
+      - name: Check out the selected workflow ref
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Build Debian image
+        env:
+          TARGET_ARCH: ${{ inputs.arch }}
+          DEBIAN_BUILD_ID: ${{ inputs.build_id }}
+        run: |
+          cd build/debian
+          sudo ./build.sh -a "$TARGET_ARCH" -b "$DEBIAN_BUILD_ID"
+
+      - name: Verify build output
+        run: test -s build/debian/images.tar.gz
+
+      - name: Upload Debian image
+        uses: actions/upload-artifact@v4
+        with:
+          name: debian-images-${{ inputs.arch }}-${{ github.run_id }}
+          path: build/debian/images.tar.gz
+          if-no-files-found: error
+          compression-level: 0
